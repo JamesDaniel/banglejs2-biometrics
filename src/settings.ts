@@ -2,7 +2,7 @@ import { loadSettings, SAMPLE_INTERVALS, saveSettings, Settings } from "./config
 
 function updateAndNotify(settings: Settings): void {
   saveSettings(settings);
-  (Bangle as unknown as { emit: (event: string) => void }).emit("hrmon:reload");
+  (Bangle as unknown as { emit: (event: string) => void }).emit("bio:reload");
 }
 
 export default function (back: () => void): void {
@@ -12,12 +12,19 @@ export default function (back: () => void): void {
   );
 
   E.showMenu({
-    "": { title: "HR Monitor" },
+    "": { title: "Biometrics" },
     "< Back": () => back(),
-    Enabled: {
-      value: !!settings.enabled,
+    "HR Enabled": {
+      value: !!settings.hrEnabled,
       onchange: (v: boolean) => {
-        settings.enabled = v;
+        settings.hrEnabled = v;
+        updateAndNotify(settings);
+      },
+    },
+    "Accel Enabled": {
+      value: !!settings.accelEnabled,
+      onchange: (v: boolean) => {
+        settings.accelEnabled = v;
         updateAndNotify(settings);
       },
     },

@@ -1,60 +1,36 @@
-# Heart Rate Monitor (`hrmon`)
+# Biometrics (`bio`)
 
-A background heart rate monitoring app for the **Bangle.js 2** smartwatch.
+A background biometric monitoring app for the **Bangle.js 2** smartwatch.
+
+## Requirements
+
+- Requires the **`0db`** storage app (`0db.boot.js` and `0db.info`) installed on the watch.
 
 ## What It Does
 
 - **Runs in the background:** Starts automatically on boot with no launcher icon or foreground UI.
-- **Records heart rate readings:** Logs `HH:MM:SS,bpm,confidence` entries into daily CSV files (`hrmon.YYYYMMDD.csv`) in watch storage.
-- **Configurable via Watch Settings:** Adds a menu under **Settings → Apps → Heart Rate Monitor** with:
-  - **Enabled:** Turn background recording on or off immediately.
-  - **Sample Interval:** Choose between `1s` (default), `10s`, `20s`, `30s`, and `60s`.
-  - **Min Confidence:** Filter out readings below a confidence threshold (`0%`–`100%`, default `50%`).
-  - **Debug Log:** Print `[hrmon]` diagnostic logs to the console (`Off` by default).
+- **Records heart rate readings:** Logs `[bpm, confidence]` rows to `0db` under `appId = "bio"` and `namespace = "hrm"`. `0db` prepends UTC `HH:MM:SS` and stores daily CSV files (`0db.a1.f1.YYYYMMDD.csv`, mapped in `0db.meta.json`).
+- **Records accelerometer readings:** Aggregates firmware `accel` samples over each interval and logs `[meanX, meanY, meanZ, diffX, diffY, diffZ]` rows to `0db` under `appId = "bio"` and `namespace = "accel"`.
+- **Configurable via Watch Settings:** Adds a menu under **Settings → Apps → Biometrics** with:
+  - **HR Enabled:** Turn background heart rate recording on or off immediately.
+  - **Accel Enabled:** Turn background accelerometer recording on or off immediately.
+  - **Sample Interval:** Choose between `1s` (default), `10s`, `20s`, `30s`, and `60s` (shared by HR and accelerometer).
+  - **Min Confidence:** Filter out HR readings below a confidence threshold (`0%`–`100%`, default `50%`).
+  - **Debug Log:** Print `[bio]` diagnostic logs to the console (`Off` by default).
 - **Prevents duplicate timestamps:** Avoids duplicate or out-of-order entries, including after backward clock syncs.
-- **Storage-full protection:** Automatically stops recording if available flash storage drops below 64 KB.
+- **Storage-full protection:** Automatically stops recording when `0db` reports storage below reserve (`64 KB`).
 
 ## Installation (Espruino Web IDE)
 
-1. Build the distributable files:
+1. Build both `banglejs2-storage` (`0db`) and `banglejs2-biometrics` (`biometrics`):
    ```bash
    npm run check
    ```
-2. Upload the contents of `dist/` to your Bangle.js 2 Storage using the Espruino Web IDE:
-   - `hrmon.info`
-   - `hrmon.boot.js`
-   - `hrmon.settings.js`
-3. After copying `hrmon.boot.js` (or updating it), run these commands in the Espruino Web IDE left-hand console to rebuild `.boot0` and reload cleanly:
+2. Upload the contents of both `dist/` directories to your Bangle.js 2 Storage using the Espruino Web IDE:
+   - `0db.info`, `0db.boot.js`
+   - `bio.info`, `bio.boot.js`, `bio.settings.js`
+3. After copying `*.boot.js` (or updating them), run these commands in the Espruino Web IDE left-hand console to rebuild `.boot0` and reload cleanly:
    ```javascript
    load("bootupdate.js")
    load()
    ```
-
-## Reading & Managing Data
-
-Data is stored as a headerless CSV `StorageFile` (`hrmon.YYYYMMDD.csv`, shown with a `\1` suffix in raw `Storage.list()`).
-
-### CSV Columns
-
-| Column | Format / Range | Description |
-|---|---|---|
-| 1. `time` | `HH:MM:SS` | Local watch time (date is in the filename `YYYYMMDD`) |
-| 2. `bpm` | Integer (`> 0`) | Heart rate in beats per minute |
-| 3. `confidence` | Integer (`0`–`100`) | Sensor confidence percentage |
-
-In the Espruino Web IDE console:
-
-```javascript
-// Check file size and tail the last 10 lines
-var f = require("Storage").open("hrmon.YYYYMMDD.csv", "r"), l, lines = [];
-f.getLength();
-while ((l = f.readLine()) !== undefined) { lines.push(l); if (lines.length > 10) lines.shift(); }
-print(lines.join(""));
-
-// Erase a day's log file
-require("Storage").open("hrmon.YYYYMMDD.csv", "r").erase();
-```
-
-## TODO
-
-- [ ] Implement sensor duty cycling to extend 24/7 battery life.

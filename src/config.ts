@@ -1,16 +1,18 @@
-export const APP_ID = "hrmon";
+export const APP_ID = "bio";
 export const SETTINGS_FILE = `${APP_ID}.json`;
 export const SAMPLE_INTERVALS = [1, 10, 20, 30, 60] as const;
 
 export interface Settings {
-  enabled: boolean;
+  hrEnabled: boolean;
+  accelEnabled: boolean;
   minConfidence: number;
   sampleIntervalSec: number;
   debugLog: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  enabled: true,
+  hrEnabled: true,
+  accelEnabled: true,
   minConfidence: 50,
   sampleIntervalSec: 1,
   debugLog: false,
