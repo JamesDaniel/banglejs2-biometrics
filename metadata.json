@@ -10,6 +10,7 @@
   "readme": "README.md",
   "storage": [
     { "name": "bio.boot.js", "url": "boot.js" },
-    { "name": "bio.settings.js", "url": "settings.js" }
+    { "name": "bio.settings.js", "url": "settings.js" },
+    { "name": "bio.wid.js", "url": "wid.js" }
   ]
 }

@@ -4,9 +4,15 @@ interface StorageDB {
     appId: string,
     namespace: string,
     row: string | (string | number)[],
-    intervalSec?: number,
+    maxFileBytes?: number,
+    maxTotalBytes?: number,
   ): boolean;
-  flush(appId?: string, namespace?: string): boolean;
+  flush(
+    appId?: string,
+    namespace?: string,
+    maxFileBytes?: number,
+    maxTotalBytes?: number,
+  ): boolean;
   close(appId?: string, namespace?: string): void;
 }
 

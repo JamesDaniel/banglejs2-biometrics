@@ -67,7 +67,6 @@ function onAccel(xyz: AccelData | undefined): void {
             APP_ID,
             ACCEL_NAMESPACE,
             [meanX, meanY, meanZ, diffX, diffY, diffZ],
-            interval,
           )
         ) {
           debugLog("stopping accel: append failed");

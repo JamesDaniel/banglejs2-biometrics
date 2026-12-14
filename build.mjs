@@ -63,7 +63,14 @@ writeFileSync(
   `(function(back){${settingsCode}return __s.default(back);})\n`,
 );
 
-// 3. Generate <appId>.info for the watch (replaces metadata.json on device)
+// 3. Widget -> dist/<appId>.wid.js
+await build({
+  ...commonOptions,
+  entryPoints: ["src/wid.ts"],
+  outfile: `dist/${appId}.wid.js`,
+});
+
+// 4. Generate <appId>.info for the watch (replaces metadata.json on device)
 const infoFile = `${appId}.info`;
 const storageFiles = (metadata.storage || []).map((s) => s.name);
 const info = {
