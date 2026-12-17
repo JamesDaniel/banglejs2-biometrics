@@ -1,4 +1,4 @@
-import { APP_ID, debugLog, Settings } from "./config";
+import { APP_ID, SAMPLE_INTERVAL_SEC } from "./config";
 
 export const ACCEL_NAMESPACE = "accel";
 
@@ -7,7 +7,6 @@ type BangleEvents = typeof Bangle & {
 };
 
 let isAccelListening = false;
-let activeSettings: Settings | undefined;
 
 let windowStartSec = -1;
 let count = 0;
@@ -43,25 +42,21 @@ function resetAll(): void {
 
 function onAccel(xyz: AccelData | undefined): void {
   try {
-    if (!activeSettings || !xyz) {
+    if (!xyz) {
       return;
     }
 
     const nowSec = Math.floor(Date.now() / 1000);
-    const interval = activeSettings.sampleIntervalSec >= 1 ? activeSettings.sampleIntervalSec : 1;
 
     if (windowStartSec < 0 || nowSec < windowStartSec) {
       // First sample or backward clock sync: start a fresh window without emitting partial data.
       resetWindow(nowSec);
-    } else if (nowSec >= windowStartSec + interval) {
+    } else if (nowSec >= windowStartSec + SAMPLE_INTERVAL_SEC) {
       if (count > 0) {
         const meanX = sumX / count;
         const meanY = sumY / count;
         const meanZ = sumZ / count;
 
-        debugLog(
-          `accel n=${count} m=(${meanX},${meanY},${meanZ}) d=(${diffX},${diffY},${diffZ})`,
-        );
         if (
           !DB.append(
             APP_ID,
@@ -69,7 +64,6 @@ function onAccel(xyz: AccelData | undefined): void {
             [meanX, meanY, meanZ, diffX, diffY, diffZ],
           )
         ) {
-          debugLog("stopping accel: append failed");
           stopAccel();
           return;
         }
@@ -97,24 +91,16 @@ function onAccel(xyz: AccelData | undefined): void {
     lastX = x;
     lastY = y;
     lastZ = z;
-  } catch (e) {
+  } catch (_e) {
     // Keep background accel listener resilient against unexpected payloads/errors.
-    debugLog(`onAccel error: ${e}`);
   }
 }
 
-export function startAccel(settings: Settings): void {
-  activeSettings = settings;
-  if (!DB.hasStorageSpace()) {
-    debugLog("cannot start accel: storage below reserve");
-    stopAccel();
-    return;
-  }
+export function startAccel(): void {
   if (!isAccelListening) {
     resetAll();
     Bangle.on("accel", onAccel);
     isAccelListening = true;
-    debugLog("Accel started");
   }
 }
 
@@ -122,8 +108,6 @@ export function stopAccel(): void {
   if (isAccelListening) {
     (Bangle as BangleEvents).removeListener("accel", onAccel);
     isAccelListening = false;
-    debugLog("Accel stopped");
   }
   resetAll();
-  DB.close(APP_ID, ACCEL_NAMESPACE);
 }

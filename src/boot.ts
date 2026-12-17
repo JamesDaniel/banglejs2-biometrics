@@ -1,35 +1,28 @@
 import { startAccel, stopAccel } from "./accel";
-import { loadSettings, setDebugLog } from "./config";
 import { startHRM, stopHRM } from "./hr";
 
-type BangleEvents = typeof Bangle & {
-  removeListener: (event: string, fn: (...args: never[]) => void) => void;
-};
+export interface BioAPI {
+  start(): void;
+  stop(): void;
+}
+
+function startAll(): void {
+  startHRM();
+  startAccel();
+}
 
 function stopAll(): void {
   stopHRM();
   stopAccel();
 }
 
-function applySettings(): void {
-  const currentSettings = loadSettings();
-  setDebugLog(!!currentSettings.debugLog);
-  if (currentSettings.hrEnabled) {
-    startHRM(currentSettings);
-  } else {
-    stopHRM();
-  }
-  if (currentSettings.accelEnabled) {
-    startAccel(currentSettings);
-  } else {
-    stopAccel();
-  }
-}
+const bio: BioAPI = {
+  start: startAll,
+  stop: stopAll,
+};
 
 function teardown(): void {
   stopAll();
-  (Bangle as BangleEvents).removeListener("bio:reload", applySettings);
-  (Bangle as BangleEvents).removeListener("0db:low_space", stopAll);
   (E as unknown as { removeListener: (e: string, fn: () => void) => void }).removeListener(
     "kill",
     teardown,
@@ -49,10 +42,8 @@ function init(): void {
     }
   }
   (global as unknown as { __bioTeardown?: () => void }).__bioTeardown = teardown;
+  (global as unknown as { BIO: BioAPI }).BIO = bio;
 
-  applySettings();
-  Bangle.on("bio:reload" as "HRM", applySettings);
-  Bangle.on("0db:low_space" as "HRM", stopAll);
   E.on("kill", teardown);
 }
 

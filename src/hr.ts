@@ -1,7 +1,8 @@
-import { APP_ID, debugLog, Settings } from "./config";
+import { APP_ID, SAMPLE_INTERVAL_SEC } from "./config";
 
 export const HRM_NAMESPACE = "hrm";
 const HR_AVG_WINDOW_MS = 30000;
+const MIN_CONFIDENCE = 50;
 
 type BangleEvents = typeof Bangle & {
   removeListener: (event: string, fn: (...args: never[]) => void) => void;
@@ -13,7 +14,6 @@ type BioGlobal = typeof global & {
 };
 
 let isHrmListening = false;
-let activeSettings: Settings | undefined;
 let lastRecordedSec = -1;
 let recentSamples: { tsMs: number; bpm: number }[] = [];
 let lastAvg30: number | undefined;
@@ -43,7 +43,7 @@ function updateRollingAvg(nowMs: number, bpm: number): void {
 
 function onHRM(hrm: { bpm?: number; confidence?: number } | undefined): void {
   try {
-    if (!activeSettings || !hrm || !(hrm.bpm! > 0) || !(hrm.confidence! >= activeSettings.minConfidence)) {
+    if (!hrm || !(hrm.bpm! > 0) || !(hrm.confidence! >= MIN_CONFIDENCE)) {
       return;
     }
 
@@ -51,35 +51,24 @@ function onHRM(hrm: { bpm?: number; confidence?: number } | undefined): void {
     updateRollingAvg(nowMs, hrm.bpm!);
 
     const nowSec = Math.floor(nowMs / 1000);
-    const interval = activeSettings.sampleIntervalSec >= 1 ? activeSettings.sampleIntervalSec : 1;
-    if (lastRecordedSec >= 0 && nowSec < lastRecordedSec + interval) {
+    if (lastRecordedSec >= 0 && nowSec < lastRecordedSec + SAMPLE_INTERVAL_SEC) {
       return;
     }
     lastRecordedSec = nowSec;
 
-    debugLog(`sample bpm=${hrm.bpm} conf=${hrm.confidence}`);
     if (!DB.append(APP_ID, HRM_NAMESPACE, [hrm.bpm!, hrm.confidence!])) {
-      debugLog("stopping: append failed");
       stopHRM();
     }
-  } catch (e) {
+  } catch (_e) {
     // Keep background HRM listener resilient against unexpected payloads/errors.
-    debugLog(`onHRM error: ${e}`);
   }
 }
 
-export function startHRM(settings: Settings): void {
-  activeSettings = settings;
-  if (!DB.hasStorageSpace()) {
-    debugLog("cannot start: storage below reserve");
-    stopHRM();
-    return;
-  }
+export function startHRM(): void {
   if (!isHrmListening) {
     Bangle.setHRMPower(1, APP_ID);
     Bangle.on("HRM", onHRM as (hrm: { bpm: number; confidence: number; raw: Uint8Array }) => void);
     isHrmListening = true;
-    debugLog("HRM started");
   }
 }
 
@@ -88,7 +77,6 @@ export function stopHRM(): void {
     (Bangle as BangleEvents).removeListener("HRM", onHRM);
     Bangle.setHRMPower(0, APP_ID);
     isHrmListening = false;
-    debugLog("HRM stopped");
   }
   lastRecordedSec = -1;
   recentSamples = [];
@@ -97,5 +85,4 @@ export function stopHRM(): void {
     (global as BioGlobal).__bioHrAvg30 = undefined;
     (Bangle as BangleEvents).emit("bio:hr30", undefined);
   }
-  DB.close(APP_ID, HRM_NAMESPACE);
 }

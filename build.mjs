@@ -48,29 +48,14 @@ await build({
   outfile: `dist/${appId}.boot.js`,
 });
 
-// 2. Settings menu -> dist/<appId>.settings.js
-// Bangle.js Settings evaluates this file to a function: (back) => void
-const settingsResult = await build({
-  ...commonOptions,
-  entryPoints: ["src/settings.ts"],
-  globalName: "__s",
-  write: false,
-});
-
-const settingsCode = settingsResult.outputFiles[0].text.trim();
-writeFileSync(
-  `dist/${appId}.settings.js`,
-  `(function(back){${settingsCode}return __s.default(back);})\n`,
-);
-
-// 3. Widget -> dist/<appId>.wid.js
+// 2. Widget -> dist/<appId>.wid.js
 await build({
   ...commonOptions,
   entryPoints: ["src/wid.ts"],
   outfile: `dist/${appId}.wid.js`,
 });
 
-// 4. Generate <appId>.info for the watch (replaces metadata.json on device)
+// 3. Generate <appId>.info for the watch (replaces metadata.json on device)
 const infoFile = `${appId}.info`;
 const storageFiles = (metadata.storage || []).map((s) => s.name);
 const info = {
@@ -79,6 +64,5 @@ const info = {
   type: metadata.type,
   version: metadata.version,
   files: [infoFile, ...storageFiles].join(","),
-  data: `${appId}.json`,
 };
 writeFileSync(`dist/${infoFile}`, `${JSON.stringify(info)}\n`);
