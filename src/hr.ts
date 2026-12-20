@@ -1,6 +1,11 @@
 import { APP_ID, SAMPLE_INTERVAL_SEC } from "./config";
 
 export const HRM_NAMESPACE = "hrm";
+const CSV_SCHEMA: CsvSchema = { format: "csv" };
+const HRM_BIN_SCHEMA: BinSchema = {
+  format: "bin",
+  cols: ["int", "int"],
+};
 const HR_AVG_WINDOW_MS = 30000;
 const MIN_CONFIDENCE = 50;
 
@@ -56,7 +61,11 @@ function onHRM(hrm: { bpm?: number; confidence?: number } | undefined): void {
     }
     lastRecordedSec = nowSec;
 
-    if (!DB.append(APP_ID, HRM_NAMESPACE, [hrm.bpm!, hrm.confidence!])) {
+    const row = [hrm.bpm!, hrm.confidence!];
+    if (
+      !DB.append(APP_ID, HRM_NAMESPACE, row, CSV_SCHEMA) ||
+      !DB.append(APP_ID, HRM_NAMESPACE, row, HRM_BIN_SCHEMA)
+    ) {
       stopHRM();
     }
   } catch (_e) {

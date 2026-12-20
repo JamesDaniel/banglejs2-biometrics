@@ -1,6 +1,11 @@
 import { APP_ID, SAMPLE_INTERVAL_SEC } from "./config";
 
 export const ACCEL_NAMESPACE = "accel";
+const CSV_SCHEMA: CsvSchema = { format: "csv" };
+const ACCEL_BIN_SCHEMA: BinSchema = {
+  format: "bin",
+  cols: ["decimal3", "decimal3", "decimal3", "decimal3", "decimal3", "decimal3"],
+};
 
 type BangleEvents = typeof Bangle & {
   removeListener: (event: string, fn: (...args: never[]) => void) => void;
@@ -57,12 +62,10 @@ function onAccel(xyz: AccelData | undefined): void {
         const meanY = sumY / count;
         const meanZ = sumZ / count;
 
+        const row = [meanX, meanY, meanZ, diffX, diffY, diffZ];
         if (
-          !DB.append(
-            APP_ID,
-            ACCEL_NAMESPACE,
-            [meanX, meanY, meanZ, diffX, diffY, diffZ],
-          )
+          !DB.append(APP_ID, ACCEL_NAMESPACE, row, CSV_SCHEMA) ||
+          !DB.append(APP_ID, ACCEL_NAMESPACE, row, ACCEL_BIN_SCHEMA)
         ) {
           stopAccel();
           return;

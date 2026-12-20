@@ -1,8 +1,22 @@
+type BinCol = "int" | "decimal3";
+
+interface CsvSchema {
+  format: "csv";
+}
+
+interface BinSchema {
+  format: "bin";
+  cols: BinCol[];
+}
+
+type FileSchema = CsvSchema | BinSchema;
+
 interface StorageDB {
   append(
     appId: string,
     namespace: string,
-    row: (string | number)[],
+    row: number[],
+    schema?: FileSchema,
   ): boolean;
 }
 
