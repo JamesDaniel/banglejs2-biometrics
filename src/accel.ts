@@ -3,7 +3,7 @@ import { APP_ID, SAMPLE_INTERVAL_SEC } from "./config";
 export const ACCEL_NAMESPACE = "accel";
 const ACCEL_BIN_SCHEMA: BinSchema = {
   format: "bin",
-  cols: ["decimal3", "decimal3", "decimal3", "decimal3", "decimal3", "decimal3"],
+  cols: ["int16_3", "int16_3", "int16_3", "int16_3", "int16_3", "int16_3"],
 };
 
 type BangleEvents = typeof Bangle & {

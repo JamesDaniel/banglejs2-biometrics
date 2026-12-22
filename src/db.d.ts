@@ -1,4 +1,4 @@
-type BinCol = "int" | "decimal3";
+type BinCol = "uint8" | "int16_3";
 
 interface CsvSchema {
   format: "csv";

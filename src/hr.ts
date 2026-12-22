@@ -3,7 +3,7 @@ import { APP_ID, SAMPLE_INTERVAL_SEC } from "./config";
 export const HRM_NAMESPACE = "hrm";
 const HRM_BIN_SCHEMA: BinSchema = {
   format: "bin",
-  cols: ["int", "int"],
+  cols: ["uint8", "uint8"],
 };
 const HR_AVG_WINDOW_MS = 30000;
 const MIN_CONFIDENCE = 50;
