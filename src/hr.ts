@@ -24,6 +24,10 @@ let lastValidHrmMs = 0;
 let recentSamples: { tsMs: number; bpm: number }[] = [];
 let lastAvg30: number | undefined;
 
+export function isHrmActive(): boolean {
+  return isHrmListening;
+}
+
 /**
  * Returns true when the watch is not charging and has produced a confident HRM reading
  * within `WORN_TIMEOUT_MS` (relying on Bangle.js 2's built-in HRM wear detection).

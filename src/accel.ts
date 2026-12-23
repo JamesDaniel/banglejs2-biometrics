@@ -104,6 +104,10 @@ function onAccel(xyz: AccelData | undefined): void {
   }
 }
 
+export function isAccelActive(): boolean {
+  return isAccelListening;
+}
+
 export function startAccel(): void {
   if (!isAccelListening) {
     resetAll();

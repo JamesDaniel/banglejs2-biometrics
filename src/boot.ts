@@ -1,9 +1,17 @@
-import { startAccel, stopAccel } from "./accel";
-import { startHRM, stopHRM } from "./hr";
+import { isAccelActive, startAccel, stopAccel } from "./accel";
+import { isHrmActive, isWorn, startHRM, stopHRM } from "./hr";
+
+export interface BioStatus {
+  hrm: boolean;
+  accel: boolean;
+  worn: boolean;
+  accelRecording: boolean;
+}
 
 export interface BioAPI {
   start(): void;
   stop(): void;
+  getStatus(): BioStatus;
 }
 
 function startAll(): void {
@@ -16,9 +24,21 @@ function stopAll(): void {
   stopAccel();
 }
 
+function getStatus(): BioStatus {
+  const worn = isWorn(Date.now());
+  const accel = isAccelActive();
+  return {
+    hrm: isHrmActive(),
+    accel,
+    worn,
+    accelRecording: accel && worn,
+  };
+}
+
 const bio: BioAPI = {
   start: startAll,
   stop: stopAll,
+  getStatus,
 };
 
 function teardown(): void {
