@@ -6,6 +6,7 @@ const HRM_BIN_SCHEMA: BinSchema = {
   cols: ["uint8", "uint8"],
 };
 const HR_AVG_WINDOW_MS = 30000;
+const WORN_TIMEOUT_MS = 15000;
 const MIN_CONFIDENCE = 50;
 
 type BangleEvents = typeof Bangle & {
@@ -19,8 +20,20 @@ type BioGlobal = typeof global & {
 
 let isHrmListening = false;
 let lastRecordedSec = -1;
+let lastValidHrmMs = 0;
 let recentSamples: { tsMs: number; bpm: number }[] = [];
 let lastAvg30: number | undefined;
+
+/**
+ * Returns true when the watch is not charging and has produced a confident HRM reading
+ * within `WORN_TIMEOUT_MS` (relying on Bangle.js 2's built-in HRM wear detection).
+ */
+export function isWorn(nowMs: number): boolean {
+  if (Bangle.isCharging()) {
+    return false;
+  }
+  return lastValidHrmMs > 0 && nowMs >= lastValidHrmMs && nowMs - lastValidHrmMs <= WORN_TIMEOUT_MS;
+}
 
 function updateRollingAvg(nowMs: number, bpm: number): void {
   if (recentSamples.length > 0 && nowMs < recentSamples[recentSamples.length - 1].tsMs) {
@@ -52,6 +65,7 @@ function onHRM(hrm: { bpm?: number; confidence?: number } | undefined): void {
     }
 
     const nowMs = Date.now();
+    lastValidHrmMs = nowMs;
     updateRollingAvg(nowMs, hrm.bpm!);
 
     const nowSec = Math.floor(nowMs / 1000);
@@ -84,6 +98,7 @@ export function stopHRM(): void {
     isHrmListening = false;
   }
   lastRecordedSec = -1;
+  lastValidHrmMs = 0;
   recentSamples = [];
   if (lastAvg30 !== undefined) {
     lastAvg30 = undefined;

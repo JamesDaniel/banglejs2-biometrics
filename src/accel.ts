@@ -1,4 +1,5 @@
 import { APP_ID, SAMPLE_INTERVAL_SEC } from "./config";
+import { isWorn } from "./hr";
 
 export const ACCEL_NAMESPACE = "accel";
 const ACCEL_BIN_SCHEMA: BinSchema = {
@@ -50,7 +51,15 @@ function onAccel(xyz: AccelData | undefined): void {
       return;
     }
 
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowMs = Date.now();
+    if (!isWorn(nowMs)) {
+      if (windowStartSec >= 0 || hasLast) {
+        resetAll();
+      }
+      return;
+    }
+
+    const nowSec = Math.floor(nowMs / 1000);
 
     if (windowStartSec < 0 || nowSec < windowStartSec) {
       // First sample or backward clock sync: start a fresh window without emitting partial data.
